@@ -3,14 +3,13 @@
 import * as fs from 'fs';
 import {FileNotFoundException} from "./exceptions/FileNotFoundException";
 import {ResultFileEmptyException} from "./exceptions/ResultFileEmptyException";
+import yargs from "yargs/yargs";
 import axios from "axios";
 import {InvalidDataException} from "./exceptions/InvalidDataException";
 import * as path from "node:path";
 import {InvalidCommandException} from "./exceptions/InvalidCommandException";
 
 type FilesToProcess = {file_name: string, file_content: string}
-
-const yargs = require("yargs");
 
 const fileToBase64 = (filePath: string) => {
     const fileBuffer = fs.readFileSync(filePath);
@@ -19,8 +18,7 @@ const fileToBase64 = (filePath: string) => {
 }
 
 const sendRequest = async (data: any) => {
-    //const url = 'https://app.test-track.com/backend/api/automated-test-run';
-    const url = 'https://staging-app.test-track.com/api/automated-test-run';
+    const url = 'https://app.test-track.com/backend/api/automated-test-run';
 
     const headers = {
         'Authorization': `Bearer ${apiKey}`,
@@ -39,19 +37,20 @@ const sendRequest = async (data: any) => {
 }
 
 
-const options = yargs
+const options = yargs(process.argv.slice(2))
     .usage("Usage: --api-key <API Key> --project-id <Project ID>")
-    .option("version", {alias: "v", description: "Show version number", type: "boolean"})
+    .version(require("../package.json").version)
+    .alias("version", "v")
     .option("key", { alias: "api-key", describe: "Company API Key", type: "string", demandOption: true })
     .option("id", {alias: "project-id", describe: "Project id you are submitting the automated test run against", type: "string", demandOption: true})
-    .option("file", {alias: "file", description: "JUnit XML File path", demandOption: false})
-    .option("directory", {alias: "directory", description: "Path to where are all JUnit XML files are stored. Any non XML files will be ignored", type: "string", demandOption: false})
-    .option("branch", {alias: "branch", description: "The branch name this test run is for, if not provided it will default to main", type: "string"})
-    .option("tags", {alias: "tags", description: "Tags to be added to the test run, comma separated no spaces", type: "string"})
-    .argv;
+    .option("file", {type: "string", description: "JUnit XML File path", demandOption: false})
+    .option("directory", {description: "Path to where are all JUnit XML files are stored. Any non XML files will be ignored", type: "string", demandOption: false})
+    .option("branch", {description: "The branch name this test run is for, if not provided it will default to main", type: "string"})
+    .option("tags", {description: "Tags to be added to the test run, comma separated no spaces", type: "string"})
+    .parseSync();
 
-const apiKey = options['api-key'];
-const projectId = options['project-id'];
+const apiKey = options.key;
+const projectId = options.id;
 const file = options.file;
 const directory = options.directory;
 
@@ -72,10 +71,10 @@ try
         throw new InvalidCommandException("You cannot use both --file and --directory at the same time");
     }
 
-    const data : {project_id: string, file_name?: string, file_content?: string, files?: string, branch?: string, tags?: string} = {
+    const data : {project_id: string, file_name?: string, file_content?: string, files?: FilesToProcess[], branch?: string, tags?: string} = {
         project_id: projectId
     }
-    if (file?.length > 0) {
+    if (file) {
 
         if (!fs.existsSync(file))
         {
@@ -85,11 +84,11 @@ try
         data.file_name = path.basename(file);
         data.file_content = fileToBase64(file);
     }
-    else if (directory?.length > 0)
+    else if (directory)
     {
         if (!fs.existsSync(directory))
         {
-            throw new FileNotFoundException(file);
+            throw new FileNotFoundException(directory);
         }
 
         const files = fs.readdirSync(directory);
@@ -104,7 +103,6 @@ try
 
             }
         })
-        // @ts-ignore
         data.files = processFiles;
         if (data.files.length === 0)
         {
@@ -114,8 +112,8 @@ try
     else {
         throw new InvalidCommandException("At least --file or --directory must be specified");
     }
-    data.branch = options?.branch?.length > 0 ? options?.branch : "main";
-    data.tags = options?.tags?.length > 0 ? options?.tags : "";
+    data.branch = options.branch || "main";
+    data.tags = options.tags || "";
     sendRequest(data).then(response => {
         //We should get no other response here other than 200 OK. Any 4xx or 5xx errors
         //are caught by the catch handler
@@ -141,8 +139,13 @@ try
     }).catch(err => {
         console.error("An unexpected error occurred submitting the automated test run to Test Track",);
         console.error("If you continue to see this problem, please raise a support ticket at https://support.devso.io with the details outputted below")
-        console.error("Status: " + err.response.status + ": " + err.response.statusText);
-        console.error("Err", err.response.data);
+        if (err.response) {
+            console.error("Status: " + err.response.status + ": " + err.response.statusText);
+            console.error("Err", err.response.data);
+        } else {
+            console.error(err.message);
+            process.exitCode = 1;
+        }
     });
 }
 catch (err)

@@ -5,13 +5,15 @@ account. Test Track can process results from JUnit XML files which most
 CI/CD servers support
 
 # Installation
-The package is available via npm by running the following command. The below
-installs it globally so its available from anywhere, supports all platforms
-where Node is installed and supported. 
+Use Node.js 20.19+ on the 20.x line, 22.12+ on the 22.x line, or 23 and above.
 
 ```shell
-npm -g install Test-Track/test-track-cli
+pnpm add -g testtrack-cli
+test-track-cli --help
 ```
+
+For local development, run `pnpm install` and `pnpm test`. Run `pnpm pack`
+to build and package the CLI for a clean installation test.
 
 # Usage
 In order to submit an automated test run, you first need to generate an API
@@ -38,8 +40,8 @@ e.g.
 test-track-cli --api-key dofosnbssnvs --project-id 12345678 --file /my-proj/test-results/results.xml
 ```
 
-If you're automated test run was submitted successfully you should see
-the output `Successfully submitted output test run`.
+If your automated test run was submitted successfully you should see
+the output `Successfully submitted automated test run`.
 
 If you get anything else, then it means something has gone wrong, either
 with what data has been provided in the CLI command, or something wrong

@@ -1,25 +1,11 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "esModuleInterop": true,
-    "target": "es6",
-    "noImplicitAny": true,
-    "moduleResolution": "node",
-    "sourceMap": true,
+    "module": "NodeNext",
+    "target": "ES2022",
+    "rootDir": "bin",
     "outDir": "dist",
-    "baseUrl": ".",
-
-    "paths": {
-      "*": [
-        "node_modules/*",
-        "src/types/*"
-      ]
-    },
-    "inlineSources": true,
-    "sourceRoot": "/",
-    "types": ["node"]
+    "types": ["node"],
+    "noEmitOnError": true
   },
-  "include": [
-    "bin/**/*"
-  ]
+  "include": ["bin/**/*.ts"]
 }
