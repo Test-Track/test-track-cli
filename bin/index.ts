@@ -18,7 +18,7 @@ const fileToBase64 = (filePath: string) => {
 }
 
 const sendRequest = async (data: any) => {
-    const url = 'https://app.test-track.com/backend/api/automated-test-run';
+    const url = 'https://app.test-track.com/api/automated-test-run';
 
     const headers = {
         'Authorization': `Bearer ${apiKey}`,
